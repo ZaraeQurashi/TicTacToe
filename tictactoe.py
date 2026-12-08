@@ -2,7 +2,6 @@
 Tic Tac Toe Player
 """
 
-
 import copy
 
 X = "X"
@@ -82,11 +81,13 @@ def winner(board):
     for combination in wins:
         checks_x = 0
         checks_o = 0
+
         for i, j in combination:
             if board[i][j] == X:
                 checks_x += 1
             if board[i][j] == O:
                 checks_o += 1
+
         if checks_x == 3:
             return X
         if checks_o == 3:
@@ -110,6 +111,7 @@ def utility(board):
     Returns 1 if X has won the game, -1 if O has won, 0 otherwise.
     """
     winner_player = winner(board)
+
     if winner_player == X:
         return 1
     elif winner_player == O:
@@ -121,56 +123,87 @@ def utility(board):
 def minimax(board):
     """
     Returns the optimal action for the current player on the board.
+    Uses Alpha-Beta Pruning to reduce unnecessary calculations.
     """
     if terminal(board):
         return None
 
-    # Optimization by hardcoding the first move
-    if board == initial_state():
-        return 0, 1
+    best_action = None
 
-    current_player = player(board)
-    best_value = float("-inf") if current_player == X else float("inf")
+    if player(board) == X:
+        best_value = float("-inf")
 
-    for action in actions(board):
-        new_value = minimax_value(result(board, action), best_value)
+        for action in actions(board):
+            value = min_value(
+                result(board, action),
+                best_value,
+                float("inf")
+            )
 
-        if current_player == X:
-            new_value = max(best_value, new_value)
+            if value > best_value:
+                best_value = value
+                best_action = action
 
-        if current_player == O:
-            new_value = min(best_value, new_value)
+    else:
+        best_value = float("inf")
 
-        if new_value != best_value:
-            best_value = new_value
-            best_action = action
+        for action in actions(board):
+            value = max_value(
+                result(board, action),
+                float("-inf"),
+                best_value
+            )
+
+            if value < best_value:
+                best_value = value
+                best_action = action
 
     return best_action
 
 
-def minimax_value(board, best_value):
+def max_value(board, alpha, beta):
     """
-    Returns the best value for each recursive minimax iteration.
-    Optimized using Alpha-Beta Pruning: If the new value found is better
-    than the best value then return without checking the others.
+    Returns the maximum utility for X.
+    Uses Alpha-Beta Pruning to skip unnecessary branches.
     """
     if terminal(board):
         return utility(board)
 
-    current_player = player(board)
-    value = float("-inf") if current_player == X else float("inf")
+    value = float("-inf")
 
     for action in actions(board):
-        new_value = minimax_value(result(board, action), value)
+        value = max(
+            value,
+            min_value(result(board, action), alpha, beta)
+        )
 
-        if current_player == X:
-            if new_value > best_value:
-                return new_value
-            value = max(value, new_value)
+        if value >= beta:
+            return value
 
-        if current_player == O:
-            if new_value < best_value:
-                return new_value
-            value = min(value, new_value)
+        alpha = max(alpha, value)
+
+    return value
+
+
+def min_value(board, alpha, beta):
+    """
+    Returns the minimum utility for O.
+    Uses Alpha-Beta Pruning to skip unnecessary branches.
+    """
+    if terminal(board):
+        return utility(board)
+
+    value = float("inf")
+
+    for action in actions(board):
+        value = min(
+            value,
+            max_value(result(board, action), alpha, beta)
+        )
+
+        if value <= alpha:
+            return value
+
+        beta = min(beta, value)
 
     return value
